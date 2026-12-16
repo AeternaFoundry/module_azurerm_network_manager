@@ -80,10 +80,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.network_managers : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_managers : (
+        v.scope.subscription_ids == null || (alltrue([for x in v.scope.subscription_ids : can(regex("^(/[^/]+/[^/]+)+$", x))]))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_managers : (
         v.scope_accesses == null || (alltrue([for x in v.scope_accesses : contains(["Connectivity", "Routing", "SecurityAdmin"], x)]))
       )
     ])
-    error_message = "must be one of: Connectivity, Routing, SecurityAdmin"
+    error_message = "must be one of: \"Connectivity\", \"Routing\", \"SecurityAdmin\""
   }
   validation {
     condition = alltrue([
@@ -93,6 +109,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 5 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
